@@ -21,11 +21,22 @@ export interface User {
   role: 'user' | 'admin';
 }
 
+export interface OrderItem {
+  id: string;
+  quantity: number;
+  product: {
+    id: string;
+    name: string;
+    price: number;
+    image: string;
+  };
+}
+
 export interface Order {
   id: string;
   userId: string;
-  items: CartItem[];
   total: number;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered';
+  status: 'pending' | 'shipped' | 'delivered';
   createdAt: string;
+  items: OrderItem[];
 }

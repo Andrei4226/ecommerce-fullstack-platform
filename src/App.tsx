@@ -8,6 +8,7 @@ import ProductsPage from '@/pages/ProductsPage';
 import LoginPage from '@/pages/LoginPage';
 import CheckoutPage from '@/pages/CheckoutPage';
 import AdminPage from '@/pages/AdminPage';
+import ProfilePage from '@/pages/ProfilePage';
 
 function ProtectedRoute({ children, adminOnly = false }: { children: React.ReactNode; adminOnly?: boolean }) {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -33,6 +34,7 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<ProductsPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route
           path="/checkout"
           element={

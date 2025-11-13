@@ -4,6 +4,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { useEffect, useState } from 'react';
 
 interface CartSidebarProps {
   open: boolean;
@@ -15,10 +16,43 @@ export default function CartSidebar({ open, onClose }: CartSidebarProps) {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
+  const [eurRate, setEurRate] = useState(0); 
+  const [ronRate, setRonRate] = useState(0);
+  const [isRateLoading, setIsRateLoading] = useState(false);
+
+  const totalEUR = total * eurRate; 
+  const totalRON = total * ronRate;
+
   const handleCheckout = () => {
     navigate(isAuthenticated ? '/checkout' : '/login');
     onClose();
   };
+  
+  useEffect(() => {
+    if (!open) return;
+
+    const loadRates = async () => {
+      setIsRateLoading(true);
+      try {
+        const response = await fetch('http://localhost:3001/api/currency/rates'); 
+        if (!response.ok) throw new Error('Failed to load rates');
+        
+        const data = await response.json();
+
+        if (data.rates && data.rates.EUR) {
+            setEurRate(data.rates.EUR); 
+        }
+        if (data.rates && data.rates.RON) {
+            setRonRate(data.rates.RON);
+        }
+      } catch (error) {
+        console.error("Error loading currency rates:", error);
+      } finally {
+          setIsRateLoading(false);
+      }
+    };
+    loadRates();
+  }, [open]);
 
   return (
     <Sheet open={open} onOpenChange={onClose}>
@@ -85,11 +119,36 @@ export default function CartSidebar({ open, onClose }: CartSidebarProps) {
               ))}
             </div>
 
-            <div className="border-t pt-4 space-y-4">
+            <div className="border-t pt-4 space-y-3">
               <div className="flex justify-between items-center text-lg font-semibold">
-                <span>Total:</span>
+                <span>Total (USD):</span>
                 <span>${total.toFixed(2)}</span>
               </div>
+              
+              {isRateLoading ? (
+                  <p className="text-sm text-muted-foreground text-right">Loading rates...</p>
+              ) : (
+                  <>
+                      {eurRate > 0 && (
+                          <div className="flex justify-between items-center text-sm text-muted-foreground">
+                              <span>Total (EUR):</span>
+                              <span className="font-medium">&euro;{totalEUR.toFixed(2)}</span>
+                          </div>
+                      )}
+                      
+                      {ronRate > 0 && (
+                          <div className="flex justify-between items-center text-sm text-muted-foreground">
+                              <span>Total (RON):</span>
+                              <span className="font-medium">{totalRON.toFixed(2)} lei</span>
+                          </div>
+                      )}
+                      
+                      {eurRate === 0 && ronRate === 0 && (
+                          <p className="text-sm text-destructive text-right">Rates not available.</p>
+                      )}
+                  </>
+              )}
+              
               <Button className="w-full" onClick={handleCheckout}>
                 {isAuthenticated ? 'Proceed to Checkout' : 'Login to Checkout'}
               </Button>

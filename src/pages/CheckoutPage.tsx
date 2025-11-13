@@ -4,27 +4,65 @@ import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 
 export default function CheckoutPage() {
   const { items, total, clearCart } = useCart();
+  const { isAuthenticated } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handlePlaceOrder = async () => {
-    setIsProcessing(true);
-    
-    // Simulate order processing
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    
-    setOrderComplete(true);
-    clearCart();
-    
-    window.alert('Order placed successfully! Thank you for your purchase.');
+    if (!isAuthenticated) {
+      window.alert('Please login to place an order');
+      navigate('/login');
+      return;
+    }
 
-    setTimeout(() => {
-      navigate('/');
-    }, 3000);
+    setIsProcessing(true);
+    setError('');
+
+    try {
+      const token = localStorage.getItem('token');
+      const orderData = {
+        items: items.map(item => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+          price: item.product.price,
+        })),
+        total: total,
+      };
+
+      const response = await fetch('http://localhost:3001/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to place order');
+      }
+
+      const order = await response.json();
+      console.log('Order created:', order);
+
+      setOrderComplete(true);
+      clearCart();
+
+      setTimeout(() => {
+        navigate('/profile');
+      }, 3000);
+    } catch (error: any) {
+      console.error('Order error:', error);
+      setError(error.message || 'Failed to place order. Please try again.');
+      setIsProcessing(false);
+    }
   };
 
   if (orderComplete) {
@@ -35,10 +73,10 @@ export default function CheckoutPage() {
             <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto mb-4" />
             <h2 className="text-2xl font-bold mb-2">Order Confirmed!</h2>
             <p className="text-muted-foreground mb-4">
-              Your order has been placed successfully. You will receive a confirmation email shortly.
+              Your order has been placed successfully. You can view it in your profile.
             </p>
             <p className="text-sm text-muted-foreground">
-              Redirecting to home page...
+              Redirecting to your profile...
             </p>
           </CardContent>
         </Card>
@@ -68,6 +106,12 @@ export default function CheckoutPage() {
     <div className="min-h-screen bg-gray-50 py-8">
       <div className="container mx-auto px-4 max-w-4xl">
         <h1 className="text-3xl font-bold mb-8">Checkout</h1>
+
+        {error && (
+          <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-md">
+            {error}
+          </div>
+        )}
 
         <div className="grid lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
@@ -130,7 +174,7 @@ export default function CheckoutPage() {
                 </Button>
 
                 <p className="text-xs text-center text-muted-foreground">
-                  This is a demo checkout. No real payment will be processed.
+                  Your order will be saved to your account
                 </p>
               </CardContent>
             </Card>

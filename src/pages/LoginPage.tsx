@@ -70,7 +70,7 @@ export default function LoginPage() {
             <p className="font-semibold">Demo Credentials:</p>
             <p><strong>User:</strong> user@example.com</p>
             <p><strong>Admin:</strong> admin@example.com</p>
-            <p className="text-muted-foreground">Password: any</p>
+            <p className="text-muted-foreground">Password: password123</p>
           </div>
         </CardContent>
       </Card>
